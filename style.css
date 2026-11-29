@@ -11,4 +11,12 @@ button.mini { font-size: 0.8rem; margin-left: 4px; }
 input, select, button { font-size: 1rem; }
 #paid-list li { color: #555; }
 #balance-list li.me, #settlement-list li.me, #paid-list li.me { font-weight: bold; background: #fff7e6; }
+/* 残高と送金の色分け（画面全体で共通）：受け取る・済んだ＝緑、支払う・まだ＝赤、精算済み＝灰。
+   ダークモードはないため白背景でのコントラストで選んでいる（緑 #2e7d32・赤 #c0392b・灰 #777）。
+   「自分」の黄色背景とは左線・文字色で組み合わせる（背景は上書きしない）。 */
+#balance-list li.creditor { color: #2e7d32; border-left: 4px solid #2e7d32; padding-left: 6px; }
+#balance-list li.debtor { color: #c0392b; border-left: 4px solid #c0392b; padding-left: 6px; }
+#balance-list li.settled { color: #777; }
+#settlement-list li.unpaid { border-left: 4px solid #c0392b; padding-left: 6px; }
+#paid-list li.paid { border-left: 4px solid #2e7d32; padding-left: 6px; }
 ul { padding-left: 1.2em; }

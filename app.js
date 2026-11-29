@@ -451,7 +451,7 @@
     return { events: rest, activeEventId: active };
   }
 
-  var api = { newExpense: newExpense, normalizeAmount: normalizeAmount, editExpense: editExpense, renameMember: renameMember, computeBalances: computeBalances, settle: settle, totals: totals, validateImport: validateImport, newEvent: newEvent, validateStore: validateStore, migrateStore: migrateStore, removeEvent: removeEvent, transferKey: transferKey, splitTransfers: splitTransfers, togglePaidKey: togglePaidKey, prunePaidKeys: prunePaidKeys, previewShares: previewShares, formatPreview: formatPreview, meBalance: meBalance, involvesMe: involvesMe, settlementText: settlementText, normalizeRounding: normalizeRounding, roundingFromEvent: roundingFromEvent, roundShare: roundShare, roundingModeLabel: roundingModeLabel, normalizeCreatedAt: normalizeCreatedAt, formatExpenseDate: formatExpenseDate, sortExpenses: sortExpenses, normalizeSortOrder: normalizeSortOrder, inheritMembers: inheritMembers };
+  var api = { newExpense: newExpense, normalizeAmount: normalizeAmount, editExpense: editExpense, renameMember: renameMember, computeBalances: computeBalances, settle: settle, totals: totals, validateImport: validateImport, newEvent: newEvent, validateStore: validateStore, migrateStore: migrateStore, removeEvent: removeEvent, transferKey: transferKey, splitTransfers: splitTransfers, togglePaidKey: togglePaidKey, prunePaidKeys: prunePaidKeys, previewShares: previewShares, formatPreview: formatPreview, meBalance: meBalance, balanceTone: balanceTone, involvesMe: involvesMe, settlementText: settlementText, normalizeRounding: normalizeRounding, roundingFromEvent: roundingFromEvent, roundShare: roundShare, roundingModeLabel: roundingModeLabel, normalizeCreatedAt: normalizeCreatedAt, formatExpenseDate: formatExpenseDate, sortExpenses: sortExpenses, normalizeSortOrder: normalizeSortOrder, inheritMembers: inheritMembers };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
@@ -519,6 +519,15 @@
   function balanceStatus(b) {
     if (b.balance === 0) return '精算済み';
     return b.balance > 0 ? yen(b.balance) + ' 受け取る' : yen(-b.balance) + ' 支払う';
+  }
+
+  // 残高1件の色の意味（画面全体で共通）：受け取る＝緑（creditor）、
+  // 支払う＝赤（debtor）、精算済み＝灰（settled）。クラス名として返し、
+  // render() で残高一覧・「自分」のまとめ・送金リストの色分けに使う。
+  // 表示だけの区別で、残高・送金・保存には影響しない。
+  function balanceTone(b) {
+    if (!b || b.balance === 0) return 'settled';
+    return b.balance > 0 ? 'creditor' : 'debtor';
   }
 
   // 支出フォームの入力から「1人あたり」を試算して表示する。
@@ -732,7 +741,8 @@
     bList.innerHTML = '';
     balances.forEach(function (b) {
       var li = document.createElement('li');
-      if (b.member === me) li.className = 'me';
+      // 残高の色分け：受け取る＝緑、支払う＝赤、精算済み＝灰（「自分」と組み合わせ可）
+      li.className = balanceTone(b) + (b.member === me ? ' me' : '');
       li.textContent = (b.member === me ? '（自分）' : '') + b.member + '：支払い ' + yen(b.paid) + '／負担 ' + yen(b.share) + ' → ' + balanceStatus(b);
       bList.appendChild(li);
     });
@@ -740,6 +750,10 @@
     var meSummary = document.getElementById('me-summary');
     var meB = meBalance(balances, me);
     meSummary.textContent = meB ? '自分（' + meB.member + '）：' + balanceStatus(meB) : '';
+    meSummary.style.color = meB ? ({ creditor: '#2e7d32', debtor: '#c0392b', settled: '#777' })[balanceTone(meB)] : '';
+    // 色の凡例：残高があるときだけ出す（文言は JS 側で持つ。静的テキストだけだとスタブ検証で見えないため）
+    var legend = document.getElementById('balance-legend');
+    if (legend) legend.textContent = balances.length ? '緑＝受け取る、赤＝支払う、灰色＝精算済みです。' : '';
     var transfers = settle(balances);
     var split = splitTransfers(transfers, currentEvent().paidTransfers);
     // 進捗と注記：残高一覧は支払い済み印で変わらないことを明記する
@@ -748,13 +762,16 @@
     var settleNote = document.getElementById('settlement-note');
     if (transfers.length === 0) {
       progress.textContent = '';
+      progress.style.color = '';
       settleNote.textContent = '';
     } else if (split.paid.length === transfers.length) {
       progress.textContent = '全て支払い済みです。';
+      progress.style.color = '#2e7d32';
       settleNote.textContent = '支払い済みにしても、上の残高一覧は元の立て替えから計算したまま変わりません（送金が済んだ印です）。';
     } else {
       var remaining = split.unpaid.reduce(function (s, tr) { return s + tr.amount; }, 0);
       progress.textContent = '支払い済み ' + split.paid.length + '／' + transfers.length + '件・残り ' + yen(remaining);
+      progress.style.color = '';
       settleNote.textContent = '支払い済みにしても、上の残高一覧は元の立て替えから計算したまま変わりません（送金が済んだ印です）。';
     }
     var sList = document.getElementById('settlement-list');
@@ -766,7 +783,8 @@
     } else {
       split.unpaid.forEach(function (tr) {
         var li = document.createElement('li');
-        if (involvesMe(tr, me)) li.className = 'me';
+        // 未払いの送金：赤い左線で「まだ」の印（「自分」と組み合わせ可）
+        li.className = 'unpaid' + (involvesMe(tr, me) ? ' me' : '');
         li.textContent = tr.from + ' → ' + tr.to + ' に ' + yen(tr.amount) + ' ';
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'mini'; btn.textContent = '支払い済みにする';
@@ -785,7 +803,8 @@
     pList.innerHTML = '';
     split.paid.forEach(function (tr) {
       var li = document.createElement('li');
-      if (involvesMe(tr, me)) li.className = 'me';
+      // 支払い済みの送金：緑の左線で「済んだ」の印（「自分」と組み合わせ可）
+      li.className = 'paid' + (involvesMe(tr, me) ? ' me' : '');
       li.textContent = tr.from + ' → ' + tr.to + ' に ' + yen(tr.amount) + '（支払い済み） ';
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'mini'; btn.textContent = '取り消す';
