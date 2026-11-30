@@ -451,7 +451,52 @@
     return { events: rest, activeEventId: active };
   }
 
-  var api = { newExpense: newExpense, normalizeAmount: normalizeAmount, editExpense: editExpense, renameMember: renameMember, computeBalances: computeBalances, settle: settle, totals: totals, validateImport: validateImport, newEvent: newEvent, validateStore: validateStore, migrateStore: migrateStore, removeEvent: removeEvent, transferKey: transferKey, splitTransfers: splitTransfers, togglePaidKey: togglePaidKey, prunePaidKeys: prunePaidKeys, previewShares: previewShares, formatPreview: formatPreview, meBalance: meBalance, balanceTone: balanceTone, involvesMe: involvesMe, settlementText: settlementText, normalizeRounding: normalizeRounding, roundingFromEvent: roundingFromEvent, roundShare: roundShare, roundingModeLabel: roundingModeLabel, normalizeCreatedAt: normalizeCreatedAt, formatExpenseDate: formatExpenseDate, sortExpenses: sortExpenses, normalizeSortOrder: normalizeSortOrder, inheritMembers: inheritMembers };
+  // メンバーごとの色（色チップ用）。残高の緑（受け取る）・赤（支払う）とは
+  // 別の色相で、画面全体で共通の割り当て：メンバーの並び順（index）で決まる。
+  // 名前を変えても並び順が変わらなければ色は変わらない。メンバーを削除すると
+  // 後ろの人の色が繰り上がる（並び順で決まるため）。8色を使い切ったら先頭から繰り返す。
+  // 表示だけの区別で、残高・送金・保存には影響しない。
+  // api のリテラルより前に置く（var の代入前に api が参照するため）。
+  var MEMBER_COLORS = ['#1565c0', '#e65100', '#6a1b9a', '#5d4037', '#ad1457', '#455a64', '#8d6e00', '#00838f'];
+  function memberColor(index) {
+    if (index == null) return null;
+    var i = Math.floor(Number(index));
+    if (!isFinite(i) || !(i >= 0)) return null;
+    return MEMBER_COLORS[i % MEMBER_COLORS.length];
+  }
+  function memberColorFor(members, name) {
+    if (!Array.isArray(members)) return null;
+    var i = members.indexOf(name);
+    return i < 0 ? null : memberColor(i);
+  }
+  // 名前の前に色チップ（小さな丸）を並べる。dots は [{color, label}]（先頭が dots[0]）。
+  // 実DOMでは名前の前に insertBefore で入れる。DOMスタブ（firstChild／insertBefore なし）
+  // では末尾に付くが、行の textContent は変わらない（既存の検証を壊さない）。
+  function prependDots(el, dots) {
+    if (!el || !dots || !dots.length) return;
+    // 色が決まらないメンバー（名前が一覧にない場合）はチップを付けない
+    dots = dots.filter(function (dt) { return dt && dt.color; });
+    if (!dots.length) return;
+    if (el.firstChild && el.insertBefore) {
+      for (var i = dots.length - 1; i >= 0; i--) {
+        var d = document.createElement('span');
+        d.className = 'member-dot';
+        d.style.background = dots[i].color;
+        if (dots[i].label) d.title = dots[i].label;
+        el.insertBefore(d, el.firstChild);
+      }
+    } else {
+      dots.forEach(function (dt) {
+        var d = document.createElement('span');
+        d.className = 'member-dot';
+        d.style.background = dt.color;
+        if (dt.label) d.title = dt.label;
+        el.appendChild(d);
+      });
+    }
+  }
+
+  var api = { newExpense: newExpense, normalizeAmount: normalizeAmount, editExpense: editExpense, renameMember: renameMember, computeBalances: computeBalances, settle: settle, totals: totals, validateImport: validateImport, newEvent: newEvent, validateStore: validateStore, migrateStore: migrateStore, removeEvent: removeEvent, transferKey: transferKey, splitTransfers: splitTransfers, togglePaidKey: togglePaidKey, prunePaidKeys: prunePaidKeys, previewShares: previewShares, formatPreview: formatPreview, meBalance: meBalance, balanceTone: balanceTone, memberColor: memberColor, memberColorFor: memberColorFor, MEMBER_COLORS: MEMBER_COLORS, prependDots: prependDots, involvesMe: involvesMe, settlementText: settlementText, normalizeRounding: normalizeRounding, roundingFromEvent: roundingFromEvent, roundShare: roundShare, roundingModeLabel: roundingModeLabel, normalizeCreatedAt: normalizeCreatedAt, formatExpenseDate: formatExpenseDate, sortExpenses: sortExpenses, normalizeSortOrder: normalizeSortOrder, inheritMembers: inheritMembers };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
@@ -597,10 +642,12 @@
     // メンバー一覧
     var mList = document.getElementById('member-list');
     mList.innerHTML = '';
-    currentEvent().members.forEach(function (m) {
+    currentEvent().members.forEach(function (m, idx) {
       var chip = document.createElement('span');
       chip.className = 'chip';
       chip.textContent = m + ' ';
+      // メンバーごとの色チップ：名前の前にその人の色の丸を付ける
+      prependDots(chip, [{ color: memberColor(idx), label: m }]);
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'mini'; btn.textContent = '×';
       btn.title = m + ' を削除';
@@ -699,6 +746,8 @@
       var li = document.createElement('li');
       var dateStr = formatExpenseDate(ex.createdAt);
       li.textContent = ex.title + ' — ' + yen(ex.amount) + '（' + ex.payer + 'が支払い／対象：' + ex.participants.join('・') + '）' + (dateStr ? ' ' + dateStr : '') + (ex.memo ? ' ' + ex.memo : '');
+      // 支出一覧の色チップ：行の先頭に支払者の色の丸を付ける
+      prependDots(li, [{ color: memberColorFor(currentEvent().members, ex.payer), label: ex.payer }]);
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'mini'; btn.textContent = '削除';
       btn.onclick = function () {
@@ -744,6 +793,8 @@
       // 残高の色分け：受け取る＝緑、支払う＝赤、精算済み＝灰（「自分」と組み合わせ可）
       li.className = balanceTone(b) + (b.member === me ? ' me' : '');
       li.textContent = (b.member === me ? '（自分）' : '') + b.member + '：支払い ' + yen(b.paid) + '／負担 ' + yen(b.share) + ' → ' + balanceStatus(b);
+      // 残高一覧の色チップ：行の先頭にそのメンバーの色の丸を付ける
+      prependDots(li, [{ color: memberColorFor(currentEvent().members, b.member), label: b.member }]);
       bList.appendChild(li);
     });
     // 「自分」のまとめ：残高一覧を開かなくても自分の支払い／受け取りが分かる
@@ -786,6 +837,11 @@
         // 未払いの送金：赤い左線で「まだ」の印（「自分」と組み合わせ可）
         li.className = 'unpaid' + (involvesMe(tr, me) ? ' me' : '');
         li.textContent = tr.from + ' → ' + tr.to + ' に ' + yen(tr.amount) + ' ';
+        // 送金リストの色チップ：行の先頭に送金元・送金先の色の丸を送金順に並べる
+        prependDots(li, [
+          { color: memberColorFor(currentEvent().members, tr.from), label: tr.from },
+          { color: memberColorFor(currentEvent().members, tr.to), label: tr.to },
+        ]);
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'mini'; btn.textContent = '支払い済みにする';
         btn.onclick = function () {
@@ -806,6 +862,11 @@
       // 支払い済みの送金：緑の左線で「済んだ」の印（「自分」と組み合わせ可）
       li.className = 'paid' + (involvesMe(tr, me) ? ' me' : '');
       li.textContent = tr.from + ' → ' + tr.to + ' に ' + yen(tr.amount) + '（支払い済み） ';
+      // 送金リストの色チップ：行の先頭に送金元・送金先の色の丸を送金順に並べる
+      prependDots(li, [
+        { color: memberColorFor(currentEvent().members, tr.from), label: tr.from },
+        { color: memberColorFor(currentEvent().members, tr.to), label: tr.to },
+      ]);
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'mini'; btn.textContent = '取り消す';
       btn.onclick = function () {
