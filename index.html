@@ -13,7 +13,7 @@
 <p id="save-warning" class="warning" style="display:none">保存できていません。閉じると消えるので、JSON書き出しで保存してください。</p>
 
 <section>
-<h2>イベント</h2>
+<h2 class="sec-setup">イベント</h2>
 <p><label>切り替え <select id="event-select"></select></label>
 <button id="new-event" type="button">新しいイベント</button>
 <label><input id="copy-members" type="checkbox" checked> 今のイベントのメンバーを引き継ぐ</label>
@@ -23,7 +23,7 @@
 </section>
 
 <section>
-<h2>メンバー</h2>
+<h2 class="sec-setup">メンバー</h2>
 <div id="member-list"></div>
 <p><label>自分は <select id="me-select"></select></label> <span class="note">自分の行だけ目立たせます</span></p>
 <p>
@@ -33,7 +33,7 @@
 </section>
 
 <section>
-<h2>支出を追加</h2>
+<h2 class="sec-record">支出を追加</h2>
 <p id="form-note" class="note"></p>
 <form id="expense-form">
 <p><label>内容 <input id="f-title" type="text" placeholder="例：宿泊代" required></label></p>
@@ -48,7 +48,7 @@
 </section>
 
 <section>
-<h2>支出一覧</h2>
+<h2 class="sec-record">支出一覧</h2>
 <p><label>並び替え <select id="expense-sort">
 <option value="recorded">記録した順</option>
 <option value="newest">新しい順</option>
@@ -60,22 +60,22 @@
 </section>
 
 <section>
-<h2>精算</h2>
-<h3>メンバーごとの残高</h3>
+<h2 class="sec-settle">精算</h2>
+<h3 class="sub-settle">メンバーごとの残高</h3>
 <p id="me-summary" class="note"></p>
 <p id="balance-legend" class="note"></p>
 <ul id="balance-list"></ul>
-<h3>送金リスト（これだけ送れば精算完了）</h3>
+<h3 class="sub-settle">送金リスト（これだけ送れば精算完了）</h3>
 <p id="settlement-progress"></p>
 <ul id="settlement-list"></ul>
 <p id="settlement-note" class="note"></p>
 <p><button id="copy-settlement" type="button">精算まとめをコピー</button> <span id="copy-msg" class="note"></span></p>
-<h3>支払い済み</h3>
+<h3 class="sub-settle">支払い済み</h3>
 <ul id="paid-list"></ul>
 </section>
 
 <section>
-<h2>データ</h2>
+<h2 class="sec-manage">データ</h2>
 <p>
 <button id="export-btn" type="button">JSONで書き出し</button>
 <label>JSONを読み込む <input id="import-file" type="file" accept=".json,application/json"></label>
@@ -83,7 +83,7 @@
 </section>
 
 <section>
-<h2>設定</h2>
+<h2 class="sec-manage">設定</h2>
 <p><label>1人あたりの単位 <select id="rounding-unit">
 <option value="1">1円単位</option>
 <option value="10">10円単位</option>

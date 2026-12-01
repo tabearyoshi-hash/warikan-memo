@@ -21,4 +21,13 @@ input, select, button { font-size: 1rem; }
 #paid-list li.paid { border-left: 4px solid #2e7d32; padding-left: 6px; }
 /* メンバーごとの色チップ：名前の前に付く小さな丸。残高の緑（受け取る）・赤（支払う）とは別の色相で、メンバー一覧・残高一覧・支出一覧・送金リストで共通。 */
 .member-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+/* セクション見出しの区別（役割ごとの色）：準備＝青、記録＝橙、精算＝緑、管理＝灰。
+   残高の色分けと同じく「文字色＋左線」で、色だけに頼らず線でも区別する。
+   精算の緑は「受け取る・済んだ」の緑と同色で、精算まわりの意味とそろえている。
+   メンバーの色チップとは形が違う（左線＋見出し文字 vs 名前の前の丸）ので混ざらない。 */
+h2.sec-setup { border-left: 4px solid #1565c0; padding-left: 8px; color: #1565c0; }
+h2.sec-record { border-left: 4px solid #e65100; padding-left: 8px; color: #e65100; }
+h2.sec-settle { border-left: 4px solid #2e7d32; padding-left: 8px; color: #2e7d32; }
+h2.sec-manage { border-left: 4px solid #777; padding-left: 8px; color: #777; }
+h3.sub-settle { border-left: 3px solid #2e7d32; padding-left: 6px; color: #2e7d32; }
 ul { padding-left: 1.2em; }
