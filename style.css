@@ -6,9 +6,17 @@ h3 { font-size: 1rem; }
 .warning { background: #fff3cd; border: 1px solid #e6c200; padding: 8px; }
 .error { color: #c00; font-size: 0.9rem; }
 .chip { display: inline-block; background: #eef; border-radius: 12px; padding: 2px 8px; margin: 2px; }
-button.mini { font-size: 0.8rem; margin-left: 4px; }
-.check { display: inline-block; margin: 2px 8px 2px 0; }
+button.mini { min-height: 44px; padding: 8px 12px; font-size: 0.9rem; margin-left: 4px; }
+.check { display: inline-block; margin: 2px 8px 2px 0; padding: 8px 4px; }
 input, select, button { font-size: 1rem; }
+/* タップしやすい大きさと余白（v0.21）：ボタンと入力欄は高さ44px以上を目安にする。
+   iPhone のタップ対象の目安（Apple HIG 44pt）に合わせたもの。
+   小さいボタン（mini）も同じ高さにして、× や変更・削除・編集が押しやすくなる。
+   一覧の行にも余白を付け、隣の行のボタンと押し間違えにくくする。
+   表示だけの変更で、残高・送金・保存には影響しない。 */
+button { min-height: 44px; padding: 8px 14px; }
+input, select { min-height: 44px; }
+li { padding: 4px 0; }
 #paid-list li { color: #555; }
 #balance-list li.me, #settlement-list li.me, #paid-list li.me { font-weight: bold; background: #fff7e6; }
 /* 残高と送金の色分け（画面全体で共通）：受け取る・済んだ＝緑、支払う・まだ＝赤、精算済み＝灰。
