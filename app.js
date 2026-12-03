@@ -843,7 +843,7 @@
           { color: memberColorFor(currentEvent().members, tr.to), label: tr.to },
         ]);
         var btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'mini'; btn.textContent = '支払い済みにする';
+        btn.type = 'button'; btn.className = 'mini btn-paid'; btn.textContent = '支払い済みにする';
         btn.onclick = function () {
           var ev = currentEvent();
           ev.paidTransfers = prunePaidKeys(transfers, ev.paidTransfers);
@@ -868,7 +868,7 @@
         { color: memberColorFor(currentEvent().members, tr.to), label: tr.to },
       ]);
       var btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'mini'; btn.textContent = '取り消す';
+      btn.type = 'button'; btn.className = 'mini btn-undo'; btn.textContent = '取り消す';
       btn.onclick = function () {
         var ev = currentEvent();
         ev.paidTransfers = togglePaidKey(ev.paidTransfers, transferKey(tr));

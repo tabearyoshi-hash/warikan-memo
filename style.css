@@ -38,4 +38,10 @@ h2.sec-record { border-left: 4px solid #e65100; padding-left: 8px; color: #e6510
 h2.sec-settle { border-left: 4px solid #2e7d32; padding-left: 8px; color: #2e7d32; }
 h2.sec-manage { border-left: 4px solid #777; padding-left: 8px; color: #777; }
 h3.sub-settle { border-left: 3px solid #2e7d32; padding-left: 6px; color: #2e7d32; }
+/* 送金リストのボタンの色分け（v0.22）：「支払い済みにする」は済んだ＝緑、「取り消す」は灰。
+   残高・送金の色分けと同じ意味（緑＝受け取る・済んだ、灰＝精算済み・変化なし）で、ボタンの色だけ見てもどちらが進む操作か分かるようにする。
+   白背景でのコントラスト：緑 #2e7d32・灰 #777 に白文字。mini の高さ44pxはそのまま。
+   表示だけの区別で、残高・送金・保存には影響しない。 */
+button.mini.btn-paid { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+button.mini.btn-undo { background: #777; border-color: #777; color: #fff; }
 ul { padding-left: 1.2em; }
