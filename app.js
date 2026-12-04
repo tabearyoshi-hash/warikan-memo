@@ -814,15 +814,26 @@
     if (transfers.length === 0) {
       progress.textContent = '';
       progress.style.color = '';
+      progress.style.background = '';
+      progress.style.padding = '';
+      progress.style.borderRadius = '';
       settleNote.textContent = '';
     } else if (split.paid.length === transfers.length) {
       progress.textContent = '全て支払い済みです。';
       progress.style.color = '#2e7d32';
+      // 全件済みは緑の背景付きで目立たせる（v0.23）。緑は「受け取る・済んだ」と同色。
+      // 背景は薄い緑 #e8f5e9 で、文字の緑 #2e7d32 と重ねても読める組み合わせ。
+      progress.style.background = '#e8f5e9';
+      progress.style.padding = '6px 8px';
+      progress.style.borderRadius = '6px';
       settleNote.textContent = '支払い済みにしても、上の残高一覧は元の立て替えから計算したまま変わりません（送金が済んだ印です）。';
     } else {
       var remaining = split.unpaid.reduce(function (s, tr) { return s + tr.amount; }, 0);
       progress.textContent = '支払い済み ' + split.paid.length + '／' + transfers.length + '件・残り ' + yen(remaining);
       progress.style.color = '';
+      progress.style.background = '';
+      progress.style.padding = '';
+      progress.style.borderRadius = '';
       settleNote.textContent = '支払い済みにしても、上の残高一覧は元の立て替えから計算したまま変わりません（送金が済んだ印です）。';
     }
     var sList = document.getElementById('settlement-list');
