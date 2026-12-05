@@ -26,6 +26,11 @@ li { padding: 4px 0; }
 #balance-list li.debtor { color: #c0392b; border-left: 4px solid #c0392b; padding-left: 6px; }
 #balance-list li.settled { color: #777; }
 #settlement-list li.unpaid { border-left: 4px solid #c0392b; padding-left: 6px; }
+/* 送金が0件で全員精算済みの行（v0.24）：支出はあるが送金が1件も要らないときの「全員精算済みです。」も、
+   v0.23 の全件済み進捗と同じく緑の文字＋薄い緑の背景＋余白＋角丸で目立たせる。
+   緑は「受け取る・済んだ」と同色。支出がまだないときの「支出がまだありません。」には付けない。
+   表示だけの区別で、残高・送金・保存には影響しない。 */
+#settlement-list li.settled-all { color: #2e7d32; background: #e8f5e9; padding: 6px 8px; border-radius: 6px; }
 #paid-list li.paid { border-left: 4px solid #2e7d32; padding-left: 6px; }
 /* メンバーごとの色チップ：名前の前に付く小さな丸。残高の緑（受け取る）・赤（支払う）とは別の色相で、メンバー一覧・残高一覧・支出一覧・送金リストで共通。 */
 .member-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }

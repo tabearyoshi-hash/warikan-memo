@@ -840,7 +840,12 @@
     sList.innerHTML = '';
     if (transfers.length === 0) {
       var li = document.createElement('li');
-      li.textContent = currentEvent().expenses.length === 0 ? '支出がまだありません。' : '全員精算済みです。';
+      var noExpense = currentEvent().expenses.length === 0;
+      li.textContent = noExpense ? '支出がまだありません。' : '全員精算済みです。';
+      // 支出はあるが送金が0件＝全員精算済みの行は、緑の背景付きで目立たせる（v0.24）。
+      // v0.23 の全件済み進捗と同じ色と背景（緑 #2e7d32＋薄い緑 #e8f5e9＋余白＋角丸）。
+      // 支出がまだないときは付けない（精算するものがまだないため）。
+      if (!noExpense) li.className = 'settled-all';
       sList.appendChild(li);
     } else {
       split.unpaid.forEach(function (tr) {
