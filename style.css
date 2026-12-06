@@ -31,7 +31,13 @@ li { padding: 4px 0; }
    緑は「受け取る・済んだ」と同色。支出がまだないときの「支出がまだありません。」には付けない。
    表示だけの区別で、残高・送金・保存には影響しない。 */
 #settlement-list li.settled-all { color: #2e7d32; background: #e8f5e9; padding: 6px 8px; border-radius: 6px; }
-#paid-list li.paid { border-left: 4px solid #2e7d32; padding-left: 6px; }
+/* 支払い済み一覧の行（v0.25）：済んだ送金は緑の左線に加えて薄い緑の背景＋余白＋角丸で目立たせる。
+   未払いの行は赤い左線のみで、済んだ行とまだの行が背景でも区別できる。
+   v0.23 の全件済み進捗・v0.24 の全員精算済み行と同じ色と背景（緑 #2e7d32＋薄い緑 #e8f5e9）。
+   緑は「受け取る・済んだ」と同色。「自分」の行は黄色背景のまま（自分が関わる送金だと分かるため）。
+   表示だけの区別で、残高・送金・保存には影響しない。 */
+#paid-list li.paid { border-left: 4px solid #2e7d32; background: #e8f5e9; padding: 6px 8px; border-radius: 6px; }
+#paid-list li.paid.me { background: #fff7e6; }
 /* メンバーごとの色チップ：名前の前に付く小さな丸。残高の緑（受け取る）・赤（支払う）とは別の色相で、メンバー一覧・残高一覧・支出一覧・送金リストで共通。 */
 .member-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
 /* セクション見出しの区別（役割ごとの色）：準備＝青、記録＝橙、精算＝緑、管理＝灰。
