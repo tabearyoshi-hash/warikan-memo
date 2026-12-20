@@ -56,3 +56,162 @@ h3.sub-settle { border-left: 3px solid #2e7d32; padding-left: 6px; color: #2e7d3
 button.mini.btn-paid { background: #2e7d32; border-color: #2e7d32; color: #fff; }
 button.mini.btn-undo { background: #777; border-color: #777; color: #fff; }
 ul { padding-left: 1.2em; }
+
+/* 見やすさの仕上げ（v0.26）：表示だけの変更で、残高・送金・保存には影響しない。
+   色の意味は従来どおり（緑＝受け取る／支払い済み、赤＝支払う／未払い、灰＝精算済み、
+   自分＝黄色、メンバー別チップ、見出しの役割色）。影は better-ui の exact values
+   （3層の oklch）で、影の下に透明な境界線を置き forced-colors でも縁が残るようにする。
+   角丸は凡例（外側12px＝色見本4px＋余白8px）のように入れ子でそろえ、
+   セクション（18px）と入力欄・ボタン（10px）は余白が均一でない別々の面として扱う。
+   hover は hover 可能な環境だけに付け、タップ時の拡大縮小は控えめ（0.97）にし、
+   動きを減らす設定では止める。タップ領域は従来どおり44px以上。 */
+:root {
+  --shadow-border:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 1px 2px -1px oklch(0 0 0 / 0.06),
+    0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0px 0px 0px 1px oklch(0 0 0 / 0.08),
+    0px 1px 2px -1px oklch(0 0 0 / 0.08),
+    0px 2px 4px 0px oklch(0 0 0 / 0.06);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: #f6f6f4; color: #1c1c1a; padding: 16px 12px 32px; overflow-wrap: anywhere; }
+h1 { letter-spacing: -0.02em; margin: 4px 4px 8px; }
+main > p.note { margin: 0 4px 12px; }
+section {
+  background: #fff;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  margin: 14px 0;
+}
+section h2 { margin-top: 0; border-bottom-color: #e6e6e1; }
+h3 { margin: 18px 0 6px; }
+.figure-note { margin: 2px 0 8px; }
+.warning { border-radius: 12px; padding: 10px 12px; }
+button, input, select { -webkit-tap-highlight-color: transparent; }
+button {
+  background: #fff;
+  color: inherit;
+  border: 1px solid #c9c9c4;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out, background-color 150ms ease-out;
+}
+button:active { transform: scale(0.97); }
+@media (hover: hover) {
+  button:hover { box-shadow: var(--shadow-border-hover); }
+  button:not(.btn-paid):not(.btn-undo):hover { background: #f4f4f1; }
+}
+input, select {
+  background: #fff;
+  color: inherit;
+  border: 1px solid #b8b8b2;
+  border-radius: 10px;
+  padding: 8px 10px;
+  max-width: 100%;
+}
+input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: #1565c0; flex-shrink: 0; }
+input[type="file"] { max-width: 100%; }
+#event-name, #f-title, #f-memo { width: 100%; max-width: 440px; }
+#new-member { width: calc(100% - 104px); max-width: 320px; }
+:focus-visible { outline: 2px solid #1565c0; outline-offset: 2px; }
+/* 対象者のチェック：44px以上の丸いチップにし、選んだ人は記録の橙で示す
+   （緑・赤は精算の意味に取ってあるため使わない）。 */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 3px 6px 3px 0;
+  padding: 6px 14px 6px 12px;
+  background: #fff;
+  border: 1px solid #d8d8d3;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.check input[type="checkbox"] { accent-color: #e65100; }
+.check:has(input:checked) { background: #fdeee2; border-color: #e65100; color: #bf360c; font-weight: 600; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #eef1f6;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  border-radius: 999px;
+  padding: 4px 6px 4px 14px;
+  margin: 3px 6px 3px 0;
+}
+.member-dot { flex-shrink: 0; }
+/* 一覧：箇条書きの点をやめ、行の区切り線と余白で読む。金額は等幅数字で桁をそろえる。 */
+#expense-list, #balance-list, #settlement-list, #paid-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+#summary, #settlement-progress, #me-summary { font-variant-numeric: tabular-nums; }
+#expense-list li, #balance-list li, #settlement-list li, #paid-list li {
+  padding: 8px 10px;
+  border-bottom: 1px solid #eeeeea;
+}
+#expense-list li:last-child, #balance-list li:last-child,
+#settlement-list li:last-child, #paid-list li:last-child { border-bottom: none; }
+#balance-list li.creditor, #balance-list li.debtor, #settlement-list li.unpaid { padding-left: 10px; }
+#balance-list li.me, #settlement-list li.me, #paid-list li.me { border-radius: 10px; }
+#settlement-list li.settled-all, #paid-list li.paid { padding: 8px 10px; border-radius: 10px; margin: 4px 0; border-bottom: none; }
+/* 金額に比例した棒（v0.26）：残高は中央が0円（縦線）で右＝緑・左＝赤、
+   送金と進捗は左から伸びる。色は従来の意味のまま。 */
+.bar-track {
+  display: block;
+  position: relative;
+  height: 8px;
+  margin: 7px 0 9px;
+  background: #eeeeea;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-balance::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #c9c9c4;
+}
+.bar-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+.bar-creditor { background: #2e7d32; }
+.bar-debtor { background: #c0392b; }
+.bar-settled { background: #777; }
+.bar-progress { margin: 7px 0 2px; }
+/* 色の凡例（v0.26）：色見本付きの小さな箱にする。残高がないときは出さない。 */
+#balance-legend {
+  background: #fafaf8;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+#balance-legend:empty { display: none; }
+.legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.sw-creditor { background: #2e7d32; }
+.sw-debtor { background: #c0392b; }
+.sw-settled { background: #777; }
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:active { transform: none; }
+}

@@ -566,6 +566,26 @@
     return b.balance > 0 ? yen(b.balance) + ' 受け取る' : yen(-b.balance) + ' 支払う';
   }
 
+  // 金額に比例した棒（v0.26、表示だけ）：残高は中央（0円）から右＝受け取る（緑）・
+  // 左＝支払う（赤）へ、送金は左から金額に比例して伸びる。長さは同じ一覧の中で
+  // 最大の金額を基準にした割合で、新しい集計は足さない。文言が金額を伝えるため
+  // 棒自体は読み上げ対象から外す（aria-hidden）。
+  function barPct(part, whole) {
+    if (!whole || !(whole > 0)) return 0;
+    return Math.round((part / whole) * 1000) / 10;
+  }
+  function makeBar(trackClass, fillClass, leftPct, widthPct) {
+    var track = document.createElement('span');
+    track.className = 'bar-track ' + trackClass;
+    if (track.setAttribute) track.setAttribute('aria-hidden', 'true');
+    var fill = document.createElement('span');
+    fill.className = 'bar-fill ' + fillClass;
+    fill.style.left = leftPct + '%';
+    fill.style.width = widthPct + '%';
+    track.appendChild(fill);
+    return track;
+  }
+
   // 残高1件の色の意味（画面全体で共通）：受け取る＝緑（creditor）、
   // 支払う＝赤（debtor）、精算済み＝灰（settled）。クラス名として返し、
   // render() で残高一覧・「自分」のまとめ・送金リストの色分けに使う。
@@ -788,6 +808,8 @@
     var me = currentEvent().me || '';
     var bList = document.getElementById('balance-list');
     bList.innerHTML = '';
+    // 残高の棒の基準：この一覧で最大の残高の絶対値（全員0円なら棒は伸びない）
+    var maxBalance = balances.reduce(function (m, b) { return Math.max(m, Math.abs(b.balance)); }, 0);
     balances.forEach(function (b) {
       var li = document.createElement('li');
       // 残高の色分け：受け取る＝緑、支払う＝赤、精算済み＝灰（「自分」と組み合わせ可）
@@ -795,6 +817,11 @@
       li.textContent = (b.member === me ? '（自分）' : '') + b.member + '：支払い ' + yen(b.paid) + '／負担 ' + yen(b.share) + ' → ' + balanceStatus(b);
       // 残高一覧の色チップ：行の先頭にそのメンバーの色の丸を付ける
       prependDots(li, [{ color: memberColorFor(currentEvent().members, b.member), label: b.member }]);
+      // 残高の棒（v0.26）：中央が0円、右＝受け取る（緑）・左＝支払う（赤）。
+      // 片側の最大（50%）が最大残高に対応し、長さは金額に比例する。
+      var half = barPct(Math.abs(b.balance), maxBalance) / 2;
+      li.appendChild(makeBar('bar-balance', 'bar-' + balanceTone(b),
+        b.balance < 0 ? 50 - half : 50, half));
       bList.appendChild(li);
     });
     // 「自分」のまとめ：残高一覧を開かなくても自分の支払い／受け取りが分かる
@@ -803,14 +830,32 @@
     meSummary.textContent = meB ? '自分（' + meB.member + '）：' + balanceStatus(meB) : '';
     meSummary.style.color = meB ? ({ creditor: '#2e7d32', debtor: '#c0392b', settled: '#777' })[balanceTone(meB)] : '';
     // 色の凡例：残高があるときだけ出す（文言は JS 側で持つ。静的テキストだけだとスタブ検証で見えないため）
+    // v0.26：文言の前に緑・赤・灰の色見本を並べ、図の凡例として読める形にする（文言は不変）。
     var legend = document.getElementById('balance-legend');
-    if (legend) legend.textContent = balances.length ? '緑＝受け取る、赤＝支払う、灰色＝精算済みです。' : '';
+    if (legend) {
+      legend.innerHTML = '';
+      legend.textContent = balances.length ? '緑＝受け取る、赤＝支払う、灰色＝精算済みです。' : '';
+      if (balances.length) {
+        ['settled', 'debtor', 'creditor'].forEach(function (tone) {
+          var sw = document.createElement('span');
+          sw.className = 'legend-swatch sw-' + tone;
+          if (sw.setAttribute) sw.setAttribute('aria-hidden', 'true');
+          if (legend.firstChild && legend.insertBefore) {
+            // 文言の前に緑→赤→灰の順で入るよう、末尾の見本から逆順に差し込む
+            legend.insertBefore(sw, legend.firstChild);
+          } else {
+            legend.appendChild(sw);
+          }
+        });
+      }
+    }
     var transfers = settle(balances);
     var split = splitTransfers(transfers, currentEvent().paidTransfers);
     // 進捗と注記：残高一覧は支払い済み印で変わらないことを明記する
     // （送金が済んでも立て替えの記録自体は残るため）。
     var progress = document.getElementById('settlement-progress');
     var settleNote = document.getElementById('settlement-note');
+    progress.innerHTML = '';
     if (transfers.length === 0) {
       progress.textContent = '';
       progress.style.color = '';
@@ -836,6 +881,13 @@
       progress.style.borderRadius = '';
       settleNote.textContent = '支払い済みにしても、上の残高一覧は元の立て替えから計算したまま変わりません（送金が済んだ印です）。';
     }
+    // 進捗の棒（v0.26）：支払い済みの件数の割合を緑で示す（文言の件数と同じ内容）。
+    if (transfers.length) {
+      progress.appendChild(makeBar('bar-progress', 'bar-creditor', 0,
+        barPct(split.paid.length, transfers.length)));
+    }
+    // 送金の棒の基準：未払い・支払い済みを通じた最大の送金額（同じ物差しで比べる）
+    var maxTransfer = transfers.reduce(function (m, tr) { return Math.max(m, tr.amount); }, 0);
     var sList = document.getElementById('settlement-list');
     sList.innerHTML = '';
     if (transfers.length === 0) {
@@ -858,6 +910,8 @@
           { color: memberColorFor(currentEvent().members, tr.from), label: tr.from },
           { color: memberColorFor(currentEvent().members, tr.to), label: tr.to },
         ]);
+        // 送金の棒（v0.26）：長さは送金額に比例し、未払いは赤。
+        li.appendChild(makeBar('bar-transfer', 'bar-debtor', 0, barPct(tr.amount, maxTransfer)));
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'mini btn-paid'; btn.textContent = '支払い済みにする';
         btn.onclick = function () {
@@ -883,6 +937,8 @@
         { color: memberColorFor(currentEvent().members, tr.from), label: tr.from },
         { color: memberColorFor(currentEvent().members, tr.to), label: tr.to },
       ]);
+      // 送金の棒（v0.26）：長さは送金額に比例し、支払い済みは緑（未払いと同じ物差し）。
+      li.appendChild(makeBar('bar-transfer', 'bar-creditor', 0, barPct(tr.amount, maxTransfer)));
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'mini btn-undo'; btn.textContent = '取り消す';
       btn.onclick = function () {
